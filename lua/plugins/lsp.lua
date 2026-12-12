@@ -130,27 +130,33 @@ return {
     -- - capabilities (table): Override fields in capabilities. Can be used to disable certain LSP features.
     -- - settings (table): Override the default settings passed when initializing the server.
     local servers = {
-      ts_ls = {},
-      ruff = {},
-      pylsp = {
-        settings = {
-          pylsp = {
-            plugins = {
-              pyflakes = { enabled = false },
-              pycodestyle = { enabled = false },
-              autopep8 = { enabled = false },
-              yapf = { enabled = false },
-              mccabe = { enabled = false },
-              pylsp_mypy = { enabled = false },
-              pylsp_black = { enabled = false },
-              pylsp_isort = { enabled = false },
-            },
-          },
-        },
-      },
+      ts_ls = {}, -- TypeScript / JavaScript / React
       html = { filetypes = { 'html', 'twig', 'hbs' } },
       cssls = {},
-      tailwindcss = {},
+      tailwindcss = {
+        -- Only start in projects that really use Tailwind. The default also starts in every git repo,
+        -- which would run an extra ~200 MB Node process in plain Node/backend projects.
+        root_dir = function(bufnr, on_dir)
+          local fname = vim.api.nvim_buf_get_name(bufnr)
+          local markers = {
+            'tailwind.config.js',
+            'tailwind.config.cjs',
+            'tailwind.config.mjs',
+            'tailwind.config.ts',
+            'postcss.config.js',
+            'postcss.config.cjs',
+            'postcss.config.mjs',
+            'postcss.config.ts',
+          }
+          -- Tailwind v4 has no config file: also accept a package.json that lists tailwindcss
+          markers = require('lspconfig.util').insert_package_json(markers, 'tailwindcss', fname)
+          local found = vim.fs.find(markers, { path = fname, upward = true })[1]
+          if found then
+            on_dir(vim.fs.dirname(found))
+          end
+        end,
+      },
+      prismals = {}, -- Prisma schema
       dockerls = {},
       sqlls = {},
       terraformls = {},
@@ -165,7 +171,8 @@ return {
             runtime = { version = 'LuaJIT' },
             workspace = {
               checkThirdParty = false,
-              library = vim.api.nvim_get_runtime_file('', true),
+              -- Only Neovim's runtime; indexing every plugin makes lua_ls use a lot of RAM
+              library = { vim.env.VIMRUNTIME },
             },
             diagnostics = {
               globals = { 'vim' },
@@ -182,7 +189,10 @@ return {
     -- Ensure the servers and tools above are installed
     local ensure_installed = vim.tbl_keys(servers or {})
     vim.list_extend(ensure_installed, {
-      'stylua', -- Used to format Lua code
+      'stylua', -- Lua formatter
+      'prettierd', -- Prettier as a daemon: JS/TS/React/CSS/HTML/JSON/YAML/Markdown formatter
+      'shfmt', -- Shell formatter
+      'checkmake', -- Makefile linter
     })
     require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 

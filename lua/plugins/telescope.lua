@@ -20,8 +20,8 @@ return {
     },
     { 'nvim-telescope/telescope-ui-select.nvim' },
 
-    -- Useful for getting pretty icons, but requires a Nerd Font.
-    { 'nvim-tree/nvim-web-devicons', enabled = vim.g.have_nerd_font },
+    -- Pretty icons (requires a Nerd Font)
+    'nvim-tree/nvim-web-devicons',
   },
   config = function()
     -- Telescope is a fuzzy finder that comes with a lot of different things that
@@ -45,6 +45,17 @@ return {
 
     -- [[ Configure Telescope ]]
     -- See `:help telescope` and `:help telescope.setup()`
+
+    -- Make ripgrep skip the folders in lua/core/ignore.lua while it walks the project, instead of
+    -- listing everything (e.g. all of node_modules) and filtering afterwards.
+    local ignored = require 'core.ignore'
+    local rg_excludes = { '--glob', '!prisma/migrations/' }
+    local oldfiles_ignore = {}
+    for _, dir in ipairs(ignored) do
+      vim.list_extend(rg_excludes, { '--glob', '!' .. dir .. '/' })
+      table.insert(oldfiles_ignore, '/' .. vim.pesc(dir) .. '/')
+    end
+
     require('telescope').setup {
       -- You can put your default mappings / updates / etc. in here
       --  All the info you're looking for is in `:help telescope.setup()`
@@ -56,17 +67,25 @@ return {
             ['<C-l>'] = require('telescope.actions').select_default, -- open file
           },
         },
+        -- Used by live_grep and grep_string: search hidden files (.env.example, .github/...) but skip ignored folders
+        vimgrep_arguments = vim.list_extend({
+          'rg',
+          '--color=never',
+          '--no-heading',
+          '--with-filename',
+          '--line-number',
+          '--column',
+          '--smart-case',
+          '--hidden',
+        }, rg_excludes),
       },
       pickers = {
         find_files = {
-          file_ignore_patterns = { 'node_modules', '%.git', '%.venv', '^build/', '^dist/', '^prisma/migrations/' },
-          hidden = true,
+          find_command = vim.list_extend({ 'rg', '--files', '--color=never', '--hidden' }, rg_excludes),
         },
-        live_grep = {
-          file_ignore_patterns = { 'node_modules', '%.git', '%.venv', '^build/', '^dist/', '^prisma/migrations/' },
-          additional_args = function(_)
-            return { '--hidden' }
-          end,
+        oldfiles = {
+          -- Don't list files you only visited through "go to definition" into node_modules, .next, ...
+          file_ignore_patterns = oldfiles_ignore,
         },
       },
       extensions = {

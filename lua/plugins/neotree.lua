@@ -5,7 +5,6 @@ return {
     'nvim-lua/plenary.nvim',
     'nvim-tree/nvim-web-devicons',
     'MunifTanjim/nui.nvim',
-    '3rd/image.nvim', -- Optional image support in preview window: See `# Preview Mode` for more information
     {
       's1n7ax/nvim-window-picker',
       version = '2.*',
@@ -186,16 +185,8 @@ return {
           hide_dotfiles = false,
           hide_gitignored = false,
           hide_hidden = false, -- only works on Windows for hidden files/directories
-          hide_by_name = {
-            '.DS_Store',
-            'thumbs.db',
-            'node_modules',
-            '__pycache__',
-            '.virtual_documents',
-            '.git',
-            '.python-version',
-            '.venv',
-          },
+          -- Folders from lua/core/ignore.lua, plus OS junk files. Press `H` in the tree to show them temporarily.
+          hide_by_name = vim.list_extend({ '.DS_Store', 'thumbs.db' }, require 'core.ignore'),
           hide_by_pattern = { -- uses glob style patterns
             --"*.meta",
             --"*/src/*/tsconfig.json",
