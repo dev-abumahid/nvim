@@ -15,7 +15,7 @@ vim.diagnostic.config {
     end,
   },
   underline = false,
-  update_in_insert = true,
+  update_in_insert = false, -- Refresh diagnostics after leaving Insert mode (cheaper on slow machines)
   float = {
     source = true, -- Or "if_many"
   },

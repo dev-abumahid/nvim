@@ -14,7 +14,7 @@ end
 vim.opt.rtp:prepend(lazypath)
 
 -- Set up plugins
-require('lazy').setup {
+require('lazy').setup({
   require 'plugins.neotree',
   require 'plugins.colortheme',
   require 'plugins.bufferline',
@@ -29,11 +29,30 @@ require('lazy').setup {
   require 'plugins.indent-blankline',
   require 'plugins.misc',
   require 'plugins.comment',
-}
+}, {
+  install = { colorscheme = { 'nord' } },
+  rocks = { enabled = false }, -- No plugin here needs luarocks
+  change_detection = { notify = false }, -- Don't pop up a message every time a config file is saved
+  performance = {
+    rtp = {
+      -- Built-in plugins this config never uses (neo-tree replaces netrw)
+      disabled_plugins = {
+        'gzip',
+        'netrwPlugin',
+        'tarPlugin',
+        'tohtml',
+        'tutor',
+        'zipPlugin',
+      },
+    },
+  },
+})
+
+-- Auto-save when leaving Insert mode (only if the buffer actually changed)
+vim.api.nvim_create_autocmd('InsertLeave', {
+  pattern = '*',
+  command = 'silent! update',
+})
 
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et
-vim.api.nvim_create_autocmd("InsertLeave", {
-  pattern = "*",
-  command = "silent! write",
-})
